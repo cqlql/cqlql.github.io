@@ -12,6 +12,9 @@ __pycache__/
 # 索引产物（可重建，不占仓库体积）
 data/index/
 
+# 评测跑出来的逐条结果（每次跑都变；数字结论进 learning/实验台账.md §5）
+data/eval/gen_results.jsonl
+
 # 临时
 .tmp/
 *.log
