@@ -11,11 +11,15 @@
 
 import asyncio
 import json
+import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from app.capabilities.llm.contracts import ChatMessage, ChatRequest, LLMProvider, ToolCall
 from app.capabilities.tools.registry import ToolRegistry
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -49,11 +53,17 @@ class AgentResult:
 
 
 _STOP_TEXT = {
+    "answer": "正常结束",
     "max_rounds": "已到轮次上限",
     "repeat_guard": "检测到反复用相同参数调用同一个工具，已停止",
     "timeout": "整轮任务超时，已停止",
     "provider_error": "模型服务调用失败",
 }
+
+
+def stop_text(stop_reason: str) -> str:
+    """停止原因的中文说明；给 CLI / 聊天页共用，别各写一份。"""
+    return _STOP_TEXT.get(stop_reason, stop_reason)
 
 
 class AgentLoop:
@@ -75,10 +85,22 @@ class AgentLoop:
         self._max_repeats = max_repeats
         self._total_timeout = total_timeout
 
-    async def run(self, task: str) -> AgentResult:
+    async def run(
+        self,
+        task: str,
+        history: list[ChatMessage] | None = None,
+        on_step: Callable[[Step], None] | None = None,
+    ) -> AgentResult:
+        """跑一轮任务。
+
+        history 是之前几轮的问答（不含 system），聊天页靠它做多轮；
+        on_step 只在有界面时传，回调异常一律吞掉 —— 展示层坏了不能影响循环的硬约束。
+        两个参数都不传时行为与单轮 CLI 完全一致。
+        """
         started = time.perf_counter()
         messages = [
             ChatMessage(role="system", content=self._system_prompt),
+            *list(history or []),
             ChatMessage(role="user", content=task),
         ]
         steps: list[Step] = []
@@ -111,6 +133,7 @@ class AgentLoop:
                     for call in resp.tool_calls:
                         step, should_stop = await self._execute(call, rounds, attempts)
                         steps.append(step)
+                        self._emit(on_step, step)
                         if should_stop:
                             hit_guard = True
                             break
@@ -175,6 +198,16 @@ class AgentLoop:
         ok, output = await self._registry.invoke(call.name, call.arguments)
         elapsed = int((time.perf_counter() - started) * 1000)
         return Step(round_no, call.name, call.arguments, ok, output, elapsed), False
+
+    @staticmethod
+    def _emit(on_step: Callable[[Step], None] | None, step: Step) -> None:
+        """把这一步推给界面；推不出去也不许影响任务本身。"""
+        if on_step is None:
+            return
+        try:
+            on_step(step)
+        except Exception:  # noqa: BLE001 - 展示层（SSE 断线等）不参与失败判定
+            logger.exception("on_step 回调失败，已忽略")
 
     def _degrade(self, stop_reason: str, steps: list[Step]) -> str:
         lines = [f"{_STOP_TEXT.get(stop_reason, stop_reason)}。以下是已查到的信息（不完整）："]

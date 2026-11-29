@@ -17,6 +17,7 @@ PassUp 的面试复盘 Agent：**Function Calling + 多工具编排 + 失败处�
   序列化与坏 JSON、`.env` 读取与 shell 优先，以及真接口适配器的 429/401/404/超时/业务码、
   `40060` 不存在码、`choiceStats` 映射、考点编码前缀检索
 - 真模型跑同一批 24 条任务，出「工具选中率 / 参数正确率 / 该不该调 / 平均轮次」四个数
+- 本机聊天页：每一步工具调用、降级提示、多轮上下文都能在浏览器里看到（见下节）
 
 ```bash
 uv sync
@@ -42,6 +43,25 @@ provider=fake · max_rounds=5 · max_repeats=2 · timeout=60s
 回答 · 4 轮 · 3 次工具调用 · 失败 0 · 正常结束
 ```
 
+## 聊天页（本机演示）
+
+```bash
+uv run python -m app.web.server                        # http://127.0.0.1:8100，跟 .env 走
+uv run python -m app.web.server --provider fake --data-source fake   # 纯离线
+uv run python -m app.web.server --max-rounds 1         # 现场演示「到上限降级」
+```
+
+- 页面里能看到**每一步**：第几轮、调了哪个工具、参数、ok / error / 已拦截、耗时、返回全文（折叠）。
+- 降级不是红屏：轮次上限 / 重复拦截 / 超时都会给「部分答案 + 缺什么」，页面用黄条标出来。
+- 后端只有三个 SSE 事件：`step` → `answer` → `done`；出错走 `error`，**HTTP 状态码仍是 200**。
+- 只用标准库，没加依赖；`ThreadingHTTPServer` 每请求一个线程，`asyncio.run` 跑一轮循环。
+- 多轮上下文由浏览器带上来（最近 8 条，每条截 2000 字），服务端不存会话，刷新即清空。
+- `?ask=...` 打开就跑一个问题，演示时直接甩链接：
+  `http://127.0.0.1:8100/?ask=帮我复盘 itv_20261118_01 这场面试`
+
+> fake 模式下回答是脚本化的（固定四轮），换不同问题也只是重放同一段链路；
+> 要演示「该不该调工具」的差别，`--provider` 得换真模型。
+
 ## 接真接口
 
 数据源与模型是两件事，分开配：
@@ -52,6 +72,9 @@ provider=fake · max_rounds=5 · max_repeats=2 · timeout=60s
 | `PASS_UP_API_BASE` | `http://127.0.0.1:8005/api` | 真后端地址（`docker/.env` 的 `SERVER_PORT=8005`，接口都在 `/api` 下）；`PASS_UP_TOKEN` 要 `operation:ai-interview-bank:query` 权限才能查题库，且 **15 分钟过期** |
 
 真接口的坑（都已适配，启动步骤见 `AGENTS.md` §3.1）：
+
+> 🔴 **演示前先刷 token**：15 分钟就过期，过期后工具返回 `未登录或token已过期`（业务码不是 401），
+> Agent 会把这句话原样告诉你而不是崩掉。登录命令见 `AGENTS.md` §3.1 第 3 步。
 
 1. 题库只有 admin 接口，app 侧没有
 2. 题库没有「难度」字段，`difficulty` 只能客户端过滤，过滤不到会显式告知
@@ -88,10 +111,11 @@ python scripts/eval_agent.py --provider deepseek \
 | 值 | 要什么 | 说明 |
 |---|---|---|
 | `fake`（默认） | 无 | 脚本化，离线可复现 |
+| `deepseek` | `DEEPSEEK_API_KEY` | 官方 API；**评测与聊天页现在用它**（豆包那个 key 常撞 429） |
 | `doubao` | `DOUBAO_API_KEY` | 火山方舟 OpenAI 兼容接口 |
 | `vllm` | 本地服务已起 | 和 `pass-up.ai` 共用同一台 vLLM 也行 |
 
-两个供应商共用一个 `OpenAICompatProvider`，只差 base_url / 模型名 / 思考开关键名（vLLM 是
+四个供应商共用一个 `OpenAICompatProvider`，只差 base_url / 模型名 / 思考开关键名（vLLM 是
 `chat_template_kwargs`，豆包是 `thinking.type`），翻译收在 adapter 里，循环层不感知。
 
 > 换真模型后第一件事不是调 prompt，是**量工具选对率**：人工标 20~30 次调用，
@@ -115,6 +139,8 @@ app/
 │   ├── fake.py               # 脚本化 provider + demo_script
 │   ├── openai_compat.py      # 豆包 / vLLM 共用，OpenAI 兼容
 │   └── passup_api.py         # 真接口数据源（detail + report + admin 题库）
+├── web/server.py             # 聊天页后端：SSE + 静态页，只用标准库
+├── web/index.html            # 单页聊天界面（无 CDN，双击/起服务都能开）
 └── features/review/prompt.py # 复盘助手的 system prompt
 data/fake/                    # interviews.json + question_bank.json
 data/eval/tool-routing-v1.md  # 标注集说明书（判分口径）

@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PassUp · 面试复盘 Agent</title>
+<style>
+  :root{
+    --bg:#f4f3ef; --panel:#fffefb; --line:#e3e0d8; --line-strong:#d5d1c6;
+    --ink:#1e201d; --muted:#71746b; --accent:#1f6b5c; --accent-soft:#e8f1ed;
+    --ok:#2f7a52; --ok-soft:#e9f4ed; --warn:#a2681c; --warn-soft:#fbf2e2;
+    --err:#a8392c; --err-soft:#fbecea;
+    --sans:ui-sans-serif,-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,"Liberation Mono",monospace;
+    --shadow:0 1px 2px rgba(30,32,29,.05),0 8px 24px -18px rgba(30,32,29,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;color:inherit;cursor:pointer}
+  code,pre{font-family:var(--mono)}
+
+  .app{display:grid;grid-template-columns:268px minmax(0,1fr);height:100vh}
+
+  /* ---------- 左侧 ---------- */
+  aside{
+    display:flex;flex-direction:column;gap:20px;padding:20px 18px;
+    border-right:1px solid var(--line);background:var(--panel);overflow-y:auto;
+  }
+  .brand{display:flex;gap:10px;align-items:flex-start}
+  .brand .mark{
+    width:32px;height:32px;border-radius:9px;background:var(--accent);color:#fff;
+    display:grid;place-items:center;font-weight:650;font-size:15px;flex:none;
+  }
+  .brand h1{margin:0;font-size:14px;font-weight:650;letter-spacing:.01em}
+  .brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;
+    border:1px solid var(--line-strong);background:#fff;font-size:11.5px;color:var(--muted);
+  }
+  .chip b{color:var(--ink);font-weight:600}
+  .chip.fake{border-color:#e6d3a8;background:var(--warn-soft);color:#7d5310}
+
+  .side h2{
+    margin:0 0 8px;font-size:11px;font-weight:650;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--muted);
+  }
+  .tools{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+  .tools li{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff}
+  .tools .tname{display:block;font-family:var(--mono);font-size:11.5px;color:var(--accent)}
+  .tools .tdesc{display:-webkit-box;margin-top:2px;font-size:11.5px;color:var(--muted);line-height:1.45;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+  .prompts{display:flex;flex-direction:column;gap:6px}
+  .prompt{
+    text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:9px;
+    background:#fff;font-size:12.5px;line-height:1.45;color:var(--ink);
+    transition:border-color .15s,background .15s;
+  }
+  .prompt:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .prompt small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
+  .prompt[data-needs-model] small::before{content:"需真模型 · ";color:var(--warn)}
+
+  .limits{margin-top:auto;padding-top:14px;border-top:1px dashed var(--line)}
+  .limits dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:11.5px}
+  .limits dt{color:var(--muted)}
+  .limits dd{margin:0;text-align:right;font-family:var(--mono);font-size:11.5px}
+
+  /* ---------- 右侧 ---------- */
+  main{display:flex;flex-direction:column;min-width:0;height:100vh}
+  .topbar{
+    display:flex;align-items:center;gap:12px;padding:14px 22px;
+    border-bottom:1px solid var(--line);background:rgba(255,254,251,.85);backdrop-filter:blur(6px);
+  }
+  .topbar .title{font-size:13px;font-weight:650}
+  .topbar .note{font-size:12px;color:var(--muted)}
+  .topbar .note b{color:var(--warn);font-weight:600}
+  .topbar .spacer{flex:1}
+  .ghost{
+    padding:5px 10px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;
+    font-size:12px;color:var(--muted);
+  }
+  .ghost:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+  .ghost:disabled{opacity:.5;cursor:not-allowed}
+
+  .log{flex:1;overflow-y:auto;padding:26px 22px 12px;scroll-behavior:smooth}
+  .log-inner{width:min(780px,100%);margin:0 auto;display:flex;flex-direction:column;gap:26px}
+
+  .empty{
+    margin:6vh auto 0;max-width:520px;text-align:center;color:var(--muted);
+  }
+  .empty h3{margin:0 0 8px;font-size:17px;font-weight:600;color:var(--ink)}
+  .empty p{margin:0 0 14px;font-size:13px;line-height:1.7}
+  .empty ol{
+    margin:0;padding:14px 16px 14px 30px;text-align:left;background:#fff;
+    border:1px solid var(--line);border-radius:11px;font-size:12.5px;line-height:1.8;
+  }
+  .empty code{font-size:11.5px;background:var(--accent-soft);color:var(--accent);padding:1px 5px;border-radius:5px}
+
+  .turn{display:flex;flex-direction:column;gap:12px;animation:rise .22s ease-out}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .msg.user{display:flex;justify-content:flex-end}
+  .msg.user .bubble{
+    max-width:82%;padding:10px 14px;border-radius:13px 13px 4px 13px;
+    background:var(--accent-soft);border:1px solid #d3e6de;white-space:pre-wrap;word-break:break-word;
+  }
+
+  .msg.bot{display:flex;flex-direction:column;gap:10px;max-width:94%}
+
+  .trace{border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
+  .trace-head{
+    display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);
+    font-size:11.5px;color:var(--muted);background:#fbfaf6;
+  }
+  .trace-head .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .trace-head .state{margin-left:auto;font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .steps{margin:0;padding:4px 0;list-style:none}
+  .step{
+    display:grid;grid-template-columns:18px minmax(0,auto) minmax(0,1fr) auto auto;
+    align-items:center;gap:8px;padding:7px 12px;font-size:12px;
+  }
+  .step + .step{border-top:1px dashed var(--line)}
+  .step .idx{
+    width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+    background:#f0efe9;color:var(--muted);font-family:var(--mono);font-size:10.5px;
+  }
+  .step .tool{font-family:var(--mono);font-size:11.5px;color:var(--ink);white-space:nowrap}
+  .step .args{
+    font-family:var(--mono);font-size:11px;color:var(--muted);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .step .ms{font-family:var(--mono);font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .pill{
+    padding:1px 7px;border-radius:999px;font-size:10.5px;border:1px solid transparent;white-space:nowrap;
+  }
+  .pill.ok{background:var(--ok-soft);color:var(--ok);border-color:#cfe5d8}
+  .pill.fail{background:var(--err-soft);color:var(--err);border-color:#f0cfca}
+  .pill.blocked{background:var(--warn-soft);color:var(--warn);border-color:#efdcb6}
+
+  .step details{grid-column:1/-1;margin-top:2px}
+  .step summary{
+    cursor:pointer;font-size:11px;color:var(--muted);list-style:none;
+    display:inline-flex;align-items:center;gap:4px;
+  }
+  .step summary::-webkit-details-marker{display:none}
+  .step summary::before{content:"›";display:inline-block;transition:transform .15s}
+  .step details[open] summary::before{transform:rotate(90deg)}
+  .step pre{
+    margin:6px 0 2px;padding:9px 10px;background:#fbfaf6;border:1px solid var(--line);
+    border-radius:8px;font-size:11px;line-height:1.6;color:#3c3f39;
+    max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;
+  }
+
+  .answer{
+    padding:13px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;
+    box-shadow:var(--shadow);word-break:break-word;
+  }
+  .answer p{margin:0 0 10px}
+  .answer p:last-child,.answer ul:last-child,.answer ol:last-child{margin-bottom:0}
+  .answer ol,.answer ul{margin:0 0 10px;padding-left:22px}
+  .answer li{margin:3px 0}
+  .answer strong{font-weight:650}
+  .answer code{
+    font-size:12px;background:#f1f0ea;border:1px solid var(--line);border-radius:5px;padding:0 4px;
+  }
+  .table-wrap{margin:0 0 10px;overflow-x:auto}
+  .answer table{border-collapse:collapse;width:100%;font-size:12.5px}
+  .answer th,.answer td{
+    border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;
+  }
+  .answer th{background:#fbfaf6;font-weight:600;white-space:nowrap}
+  .answer em{font-style:italic}
+  .answer.pending{color:var(--muted);display:flex;align-items:center;gap:8px}
+
+  .notice{
+    display:flex;gap:8px;align-items:flex-start;padding:9px 12px;border-radius:10px;
+    border:1px solid #efdcb6;border-left:3px solid var(--warn);background:var(--warn-soft);
+    font-size:12.5px;color:#7d5310;
+  }
+  .notice.err{border-color:#f0cfca;border-left-color:var(--err);background:var(--err-soft);color:#7d2b21}
+  .notice b{font-weight:650}
+
+  .stats{
+    display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+    font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;
+  }
+  .stats span{display:inline-flex;align-items:center;gap:6px}
+  .stats span + span::before{content:"·";color:var(--line-strong)}
+  .stats .bad{color:var(--warn)}
+
+  /* ---------- 输入 ---------- */
+  .composer-wrap{padding:10px 22px 18px;background:linear-gradient(to top,var(--bg) 72%,rgba(244,243,239,0))}
+  .composer{
+    width:min(780px,100%);margin:0 auto;display:flex;gap:10px;align-items:flex-end;
+    padding:9px 9px 9px 14px;border:1px solid var(--line-strong);border-radius:14px;
+    background:var(--panel);box-shadow:var(--shadow);
+  }
+  .composer:focus-within{border-color:var(--accent)}
+  .composer textarea{
+    flex:1;border:0;outline:0;resize:none;background:transparent;font:inherit;
+    line-height:1.55;padding:5px 0;max-height:132px;min-height:28px;color:var(--ink);
+  }
+  .composer textarea::placeholder{color:#9a9d94}
+  .send{
+    flex:none;padding:8px 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;
+    font-size:13px;font-weight:600;
+  }
+  .send:disabled{opacity:.45;cursor:not-allowed}
+  .hint{
+    width:min(780px,100%);margin:7px auto 0;display:flex;justify-content:space-between;
+    font-size:11px;color:var(--muted);
+  }
+  kbd{
+    font-family:var(--mono);font-size:10.5px;border:1px solid var(--line-strong);
+    border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#fff;
+  }
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  @media (max-width:820px){
+    .app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100vh}
+    aside{
+      flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;
+      border-right:0;border-bottom:1px solid var(--line);padding:10px 14px;overflow:visible;
+    }
+    .brand .mark{width:26px;height:26px;border-radius:7px;font-size:13px}
+    .brand h1{font-size:13px;white-space:nowrap}
+    .brand p{display:none}
+    .chips{flex:1;flex-wrap:nowrap;overflow:hidden}
+    .chip{padding:2px 7px;font-size:11px;white-space:nowrap}
+    .side,.limits,.topbar{display:none}
+    main{height:auto;min-height:0}
+    .log{padding:14px 12px 6px}
+    .log-inner{gap:20px}
+    .msg.bot{max-width:100%}
+    .msg.user .bubble{max-width:88%}
+    .composer-wrap{padding:6px 12px 10px}
+    .hint span:first-child{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <div class="mark">P</div>
+      <div>
+        <h1>面试复盘 Agent</h1>
+        <p>三工具 · ReAct · 降级返回</p>
+      </div>
+    </div>
+
+    <div class="chips" id="chips">
+      <span class="chip">provider <b>…</b></span>
+      <span class="chip">数据 <b>…</b></span>
+    </div>
+
+    <div class="side tools-wrap">
+      <h2>工具</h2>
+      <ul class="tools" id="tools"></ul>
+    </div>
+
+    <div class="side">
+      <h2>试这几句</h2>
+      <div class="prompts" id="prompts"></div>
+    </div>
+
+    <div class="limits">
+      <dl id="limits"></dl>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <span class="title">把一场面试记录变成下周的练习计划</span>
+      <span class="note" id="mode-note"></span>
+      <span class="spacer"></span>
+      <button class="ghost" id="clear" type="button">清空对话</button>
+    </div>
+
+    <div class="log" id="log">
+      <div class="log-inner" id="log-inner">
+        <div class="empty" id="empty">
+          <h3>先给一个面试 ID，或者直接问。</h3>
+          <p>Agent 会自己决定要不要调工具：查记录 → 搜同类题 → 给改进计划。<br>
+             每一步都会显示在「思考轨迹」里，包括被拦下的重复调用和到上限时的降级。</p>
+          <ol>
+            <li>点左边第一句，走完 <code>3</code> 次工具调用的完整链路</li>
+            <li>换成「第 2 场」这种指代，看它是否反问而不是猜 ID</li>
+            <li>问一个纯知识问题，看它<b>不调工具</b>直接回答</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="composer-wrap">
+      <form class="composer" id="form">
+        <label class="sr" for="input">输入你的问题</label>
+        <textarea id="input" rows="1" placeholder="例如：帮我复盘 itv_20261118_01 这场面试，哪些题答得弱？"></textarea>
+        <button class="send" id="send" type="submit">发送</button>
+      </form>
+      <div class="hint">
+        <span><kbd>Enter</kbd> 发送 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 换行</span>
+        <span id="status"></span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  const state = { history: [], busy: false, meta: null };
+  const $ = (id) => document.getElementById(id);
+  const log = $('log');
+  const inner = $('log-inner');
+  const input = $('input');
+  const sendBtn = $('send');
+  const clearBtn = $('clear');
+
+  const QUICK = [
+    { text: '帮我复盘 itv_20261118_01 这场面试：哪些题答得弱，下周该怎么练？', hint: '完整链路：查记录 → 题库 → 建议' },
+    { text: '第 2 场面试里哪几道题弱？', hint: '指代映射不到 ID，应该反问', needsModel: true },
+    { text: '什么是 ReAct 循环？', hint: '纯知识，不该调工具', needsModel: true },
+  ];
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+
+  function inline(s) {
+    return esc(s)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+
+  function splitRow(line) {
+    return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+  }
+
+  function renderAnswer(text) {
+    return String(text).split(/\n{2,}/).map((block) => {
+      const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+      let html = '';
+      let i = 0;
+      while (i < lines.length) {
+        const isTable = /^\|.*\|$/.test(lines[i]) && i + 1 < lines.length
+          && /^\|[\s:|-]+\|$/.test(lines[i + 1]);
+        if (isTable) {
+          const head = splitRow(lines[i]);
+          i += 2;
+          const rows = [];
+          while (i < lines.length && /^\|.*\|$/.test(lines[i])) rows.push(splitRow(lines[i++]));
+          html += '<div class="table-wrap"><table><thead><tr>' +
+            head.map((c) => '<th>' + inline(c) + '</th>').join('') +
+            '</tr></thead><tbody>' + rows.map((r) =>
+              '<tr>' + r.map((c) => '<td>' + inline(c) + '</td>').join('') + '</tr>').join('') +
+            '</tbody></table></div>';
+        } else if (/^\d+[.、)]\s+/.test(lines[i])) {
+          const items = [];
+          while (i < lines.length && /^\d+[.、)]\s+/.test(lines[i])) {
+            items.push(lines[i++].replace(/^\d+[.、)]\s+/, ''));
+          }
+          html += '<ol>' + items.map((x) => '<li>' + inline(x) + '</li>').join('') + '</ol>';
+        } else if (/^[-*]\s+/.test(lines[i])) {
+          const items = [];
+          while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
+            items.push(lines[i++].replace(/^[-*]\s+/, ''));
+          }
+          html += '<ul>' + items.map((x) => '<li>' + inline(x) + '</li>').join('') + '</ul>';
+        } else {
+          const paras = [];
+          while (i < lines.length && !/^(\d+[.、)]|[-*])\s+/.test(lines[i])) paras.push(lines[i++]);
+          html += '<p>' + inline(paras.join('\n')).replace(/\n/g, '<br>') + '</p>';
+        }
+      }
+      return html;
+    }).join('');
+  }
+
+  function pretty(text) {
+    try { return JSON.stringify(JSON.parse(text), null, 2); } catch { return text; }
+  }
+
+  const truncate = (s, n) => (s.length <= n ? s : s.slice(0, n) + '…');
+
+  // ---------- 侧栏 ----------
+
+  function paintMeta(meta) {
+    const chips = $('chips');
+    chips.innerHTML = '';
+    const p = document.createElement('span');
+    p.className = 'chip' + (meta.provider === 'fake' ? ' fake' : '');
+    p.innerHTML = 'provider <b>' + esc(meta.provider) + '</b>';
+    const d = document.createElement('span');
+    d.className = 'chip';
+    d.innerHTML = '数据 <b>' + esc(meta.data_source) + '</b>';
+    chips.append(p, d);
+
+    $('mode-note').innerHTML = meta.provider === 'fake'
+      ? '<b>fake 模式</b>：回答与工具调用都是脚本化的，只演示链路'
+      : '';
+
+    $('tools').innerHTML = meta.tools.map((t) =>
+      '<li><span class="tname">' + esc(t.name) + '</span>' +
+      '<span class="tdesc">' + esc(t.description) + '</span></li>').join('');
+
+    $('limits').innerHTML =
+      '<dt>轮次上限</dt><dd>' + esc(meta.limits.max_rounds) + '</dd>' +
+      '<dt>重复拦截</dt><dd>' + esc(meta.limits.max_repeats) + ' 次</dd>' +
+      '<dt>总超时</dt><dd>' + esc(meta.limits.total_timeout) + 's</dd>';
+
+    $('prompts').innerHTML = '';
+    QUICK.forEach((q) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'prompt';
+      if (q.needsModel) b.dataset.needsModel = '1';
+      b.innerHTML = esc(q.text) + '<small>' + esc(q.hint) + '</small>';
+      b.addEventListener('click', () => {
+        if (state.busy) return;
+        input.value = q.text;
+        autoGrow();
+        send(q.text);
+      });
+      $('prompts').appendChild(b);
+    });
+  }
+
+  // ---------- 一轮对话 ----------
+
+  function makeTurn(question) {
+    $('empty')?.remove();
+    const turn = document.createElement('div');
+    turn.className = 'turn';
+    turn.innerHTML =
+      '<div class="msg user"><div class="bubble"></div></div>' +
+      '<div class="msg bot">' +
+        '<div class="trace" hidden>' +
+          '<div class="trace-head"><span class="dot"></span><span>思考轨迹</span>' +
+          '<span class="state">进行中</span></div>' +
+          '<ol class="steps"></ol>' +
+        '</div>' +
+        '<div class="answer pending"><span>正在想…</span></div>' +
+        '<div class="stats" hidden></div>' +
+      '</div>';
+    turn.querySelector('.msg.user .bubble').textContent = question;
+    inner.appendChild(turn);
+    scrollToEnd(true);
+
+    return {
+      root: turn,
+      trace: turn.querySelector('.trace'),
+      steps: turn.querySelector('.steps'),
+      state: turn.querySelector('.trace .state'),
+      answer: turn.querySelector('.answer'),
+      stats: turn.querySelector('.stats'),
+      bot: turn.querySelector('.msg.bot'),
+      count: 0,
+      startedAt: performance.now(),
+    };
+  }
+
+  function addStep(turn, step) {
+    turn.count += 1;
+    turn.trace.hidden = false;
+
+    const li = document.createElement('li');
+    li.className = 'step';
+    const args = JSON.stringify(step.arguments || {});
+    const status = step.blocked ? 'blocked' : (step.ok ? 'ok' : 'fail');
+    li.innerHTML =
+      '<span class="idx">' + step.round + '</span>' +
+      '<code class="tool">' + esc(step.tool) + '</code>' +
+      '<span class="args" title="' + esc(truncate(args, 400)) + '">' + esc(truncate(args, 64)) + '</span>' +
+      '<span class="pill ' + status + '">' +
+        (step.blocked ? '已拦截' : (step.ok ? 'ok' : 'error')) + '</span>' +
+      '<span class="ms">' + step.elapsed_ms + 'ms</span>';
+
+    const details = document.createElement('details');
+    if (!step.ok) details.open = true;
+    const summary = document.createElement('summary');
+    summary.textContent = '工具返回' + (step.truncated ? '（已截断）' : '');
+    const pre = document.createElement('pre');
+    pre.textContent = pretty(step.output || '');
+    details.append(summary, pre);
+    li.appendChild(details);
+
+    turn.steps.appendChild(li);
+    scrollToEnd(false);
+  }
+
+  function showNotice(turn, text, isError) {
+    const div = document.createElement('div');
+    div.className = 'notice' + (isError ? ' err' : '');
+    div.innerHTML = text;
+    turn.bot.insertBefore(div, turn.answer);
+  }
+
+  function finishTurn(turn, done) {
+    const degraded = done.stop_reason !== 'answer';
+    const elapsed = done.elapsed_ms < 1000
+      ? done.elapsed_ms + 'ms'
+      : (done.elapsed_ms / 1000).toFixed(1) + 's';
+
+    turn.state.textContent = turn.count ? turn.count + ' 次调用 · ' + done.rounds + ' 轮' : '未调工具';
+    turn.stats.hidden = false;
+    turn.stats.innerHTML =
+      '<span>' + done.rounds + ' 轮</span>' +
+      '<span>' + done.tool_calls + ' 次工具调用</span>' +
+      '<span>失败 ' + done.failed_calls + '</span>' +
+      '<span>' + elapsed + '</span>' +
+      '<span class="' + (degraded ? 'bad' : '') + '">' + esc(done.stop_text) + '</span>';
+
+    if (degraded) {
+      showNotice(turn, '<b>' + esc(done.stop_text) + '</b>　这是代码里的硬约束触发的，返回的是「部分答案 + 缺什么」，不是崩溃。');
+    }
+  }
+
+  function scrollToEnd(force) {
+    const gap = log.scrollHeight - log.scrollTop - log.clientHeight;
+    if (force || gap < 160) log.scrollTop = log.scrollHeight;
+  }
+
+  function timer(turn) {
+    const id = setInterval(() => {
+      if (!state.busy) { clearInterval(id); return; }
+      turn.state.textContent = '进行中 · ' + ((performance.now() - turn.startedAt) / 1000).toFixed(1) + 's';
+    }, 200);
+    return id;
+  }
+
+  // ---------- SSE ----------
+
+  function handleFrame(frame, turn) {
+    let event = 'message';
+    const dataLines = [];
+    for (const line of frame.split('\n')) {
+      if (line.startsWith('event:')) event = line.slice(6).trim();
+      else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+    }
+    if (!dataLines.length) return;
+    let data;
+    try { data = JSON.parse(dataLines.join('\n')); } catch { return; }
+
+    if (event === 'step') {
+      addStep(turn, data);
+    } else if (event === 'answer') {
+      turn.answer.classList.remove('pending');
+      turn.answer.innerHTML = renderAnswer(data.content);
+      state.history.push({ role: 'assistant', content: data.content });
+      scrollToEnd(false);
+    } else if (event === 'done') {
+      finishTurn(turn, data);
+      scrollToEnd(false);
+    } else if (event === 'error') {
+      turn.answer.classList.remove('pending');
+      turn.answer.hidden = true;
+      showNotice(turn, '<b>' + esc(data.message || '出错了') + '</b>　' + esc(data.suggestion || ''), true);
+    }
+  }
+
+  async function send(text) {
+    if (state.busy) return;
+    const question = String(text || '').trim();
+    if (!question) return;
+
+    state.busy = true;
+    sendBtn.disabled = true;
+    clearBtn.disabled = true;
+    $('status').textContent = '';
+    input.value = '';
+    autoGrow();
+
+    const turn = makeTurn(question);
+    const tick = timer(turn);
+    state.history.push({ role: 'user', content: question });
+    const sentHistory = state.history.slice(0, -1).slice(-8);
+
+    try {
+      const resp = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: question, history: sentHistory }),
+      });
+      if (!resp.ok) {
+        const body = await resp.json().catch(() => ({}));
+        throw new Error(body.message || ('HTTP ' + resp.status));
+      }
+      if (!resp.body) throw new Error('浏览器不支持流式响应');
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buffer.indexOf('\n\n')) >= 0) {
+          const frame = buffer.slice(0, idx);
+          buffer = buffer.slice(idx + 2);
+          handleFrame(frame, turn);
+        }
+      }
+    } catch (err) {
+      state.history.pop();
+      turn.answer.hidden = true;
+      showNotice(turn, '<b>这一轮没跑起来</b>　' + esc(err.message || String(err)), true);
+    } finally {
+      clearInterval(tick);
+      state.busy = false;
+      sendBtn.disabled = false;
+      clearBtn.disabled = false;
+      input.focus();
+      scrollToEnd(false);
+    }
+  }
+
+  // ---------- 输入框 ----------
+
+  function autoGrow() {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 132) + 'px';
+  }
+
+  input.addEventListener('input', autoGrow);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      send(input.value);
+    }
+  });
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    send(input.value);
+  });
+
+  clearBtn.addEventListener('click', () => {
+    if (state.busy) return;
+    state.history = [];
+    inner.querySelectorAll('.turn').forEach((n) => n.remove());
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.id = 'empty';
+    empty.innerHTML = '<h3>对话已清空。</h3><p>换一句话再试，历史上下文不会带过去。</p>';
+    inner.appendChild(empty);
+    input.focus();
+  });
+
+  // ---------- 启动 ----------
+
+  fetch('/api/meta')
+    .then((r) => r.json())
+    .then((meta) => {
+      state.meta = meta;
+      paintMeta(meta);
+      // ?ask=... 打开就跑一个问题：演示时可以直接甩链接，省得现场打字
+      const ask = new URLSearchParams(location.search).get('ask');
+      if (ask && ask.trim()) send(ask.trim());
+    })
+    .catch(() => {
+      $('status').textContent = '连不上后端';
+      $('chips').innerHTML = '<span class="chip fake">后端未响应</span>';
+    });
+
+  autoGrow();
+  input.focus();
+})();
+</script>
+</body>
+</html>

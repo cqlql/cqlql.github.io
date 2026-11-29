@@ -29,6 +29,7 @@ config（settings + container，唯一 import adapters 的地方）
 ```
 
 - `capabilities` 与 `features` **不许直接 import adapters**，也不许 import `httpx`。
+- 两个入口都在最外层：`cli.py` 与 `web/server.py`，**只有它们可以 import `config.container`**。
 - 新增供应商：只加 `adapters/*` + 在 `config/container.py` 里选，循环层零改动。
 - 不 import `pass-up.ai` / `pass-up.backend` 的代码。跨仓只走 HTTP，地址放 `PASS_UP_API_BASE`。
 
@@ -38,6 +39,7 @@ config（settings + container，唯一 import adapters 的地方）
    只能来自 `config.settings`，不许在循环或工具里再写死一份，也不许只写进 system prompt 指望模型自觉。
 2. **到上限降级**：`_degrade()` 必须给「已查到什么 + 缺什么」，不许 `raise` 到 CLI 变红。
    新增停止原因时，`_STOP_TEXT` 和 CLI 的 `_REASON_TEXT` 两处都要补。
+   聊天页的 `on_step` 回调由 `_emit()` 兜住异常（SSE 断线不许算任务失败），别把它挪进失败判定。
 3. **错误回给模型的形态固定**：`{"ok": false, "error_type", "message", "suggestion"}`。
    堆栈只进日志（`logger.exception`），不许塞进 tool message。
 4. **工具描述是实验变量**：改 `name` / `description` / `parameters` 前先想清楚要量什么；
@@ -64,7 +66,8 @@ config（settings + container，唯一 import adapters 的地方）
 uv sync
 uv run python -m app                 # 离线 4 轮：查记录 -> 题库 -> 建议 -> 结论
 uv run python -m app --max-rounds 2  # 演示降级：部分答案 + 缺什么
-uv run pytest -q                     # 22 个离线用例（含真接口契约测试）
+uv run python -m app.web.server      # 聊天页 http://127.0.0.1:8100（--provider/--data-source/--max-rounds 可覆盖）
+uv run pytest -q                     # 29 个离线用例（含真接口契约、SSE 事件顺序）
 uv run ruff check .                  # E,F,I,UP,B / line-length 100
 
 # 真模型选对率（24 条，串行跑，别和别的评测同时打）
@@ -76,6 +79,8 @@ uv run python scripts/eval_agent.py --provider deepseek \
 
 - 换真模型：`.env` 里改 `LLM_PROVIDER=doubao|deepseek|vllm`，密钥只放 `.env`（已 gitignore）。
 - 新增测试优先覆盖**防护**（重复、未知工具、缺参、超时/降级），而不是再测一遍 happy path。
+- 聊天页动了 `web/index.html`：起服务无头截一张图目视（空态 + 一次完整对话 + 降级态）；
+  动了 SSE 协议就同步 `tests/test_web_server.py` 的事件顺序断言。
 
 ### 3.1 真后端联调（2026-11-29 跑通，`pass-up.backend`）
 
