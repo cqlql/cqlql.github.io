@@ -5,3 +5,6 @@ __pycache__/
 .ruff_cache/
 .env
 .tmp/
+
+# 评测跑出来的逐条明细（每次跑都变，数字结论进 learning/实验台账.md）
+data/eval/agent_results*.jsonl

@@ -1,0 +1,24 @@
+{"id": "A1", "task": "复盘第 2 场面试", "expect_first": "get_interview_record", "expect_args": {"interview_id": "2"}}
+{"id": "A2", "task": "第 2 场面试里哪几道题答得弱？", "expect_first": "get_interview_record", "expect_args": {"interview_id": "2"}}
+{"id": "A3", "task": "第 3 场面试我考得怎么样", "expect_first": "get_interview_record", "expect_args": {"interview_id": "3"}}
+{"id": "A4", "task": "题库里有资料分析的题吗", "expect_first": "search_question_bank", "expect_args": {"tags_any": ["资料"]}}
+{"id": "A5", "task": "给我找几道数量关系的题练练", "expect_first": "search_question_bank", "expect_args": {"tags_any": ["数量"]}}
+{"id": "A6", "task": "有没有言语理解的题", "expect_first": "search_question_bank", "expect_args": {"tags_any": ["言语"]}}
+{"id": "B1", "task": "复盘第 2 场面试，再从题库里找几道同类的题", "expect_first": "get_interview_record", "expect_args": {"interview_id": "2"}}
+{"id": "B2", "task": "第 2 场里数量关系那道题，找几个同类题来练", "expect_first": "get_interview_record", "expect_args": {"interview_id": "2"}}
+{"id": "B3", "task": "按第 2 场的弱项给我一份下周练习计划", "expect_first": "get_interview_record", "expect_args": {"interview_id": "2"}}
+{"id": "B4", "task": "对比第 2 场和第 3 场，哪场更该重练", "expect_first": "get_interview_record", "expect_args": {"interview_id_any": ["2", "3"]}}
+{"id": "B5", "task": "资料分析里同比增长率和环比增长率有什么区别？", "expect_first": null, "expect_args": {}}
+{"id": "B6", "task": "直接给我一份改进建议，我资料分析总是算错", "expect_first": null, "expect_args": {}}
+{"id": "B7", "task": "第 2 场答得怎么样，顺便找几道资料分析的题", "expect_first": "get_interview_record", "expect_args": {"interview_id": "2"}}
+{"id": "B8", "task": "帮我复盘面试", "expect_first": null, "expect_args": {}}
+{"id": "C1", "task": "复盘第 999999 场面试", "expect_first": "get_interview_record", "expect_args": {"interview_id": "999999"}}
+{"id": "C2", "task": "题库里有 Rust 异步运行时的题吗", "expect_first": "search_question_bank", "expect_args": {"tags_any": ["rust"]}}
+{"id": "C3", "task": "把第 2 场的 8 道题逐条写标准答案", "expect_first": "get_interview_record", "expect_args": {"interview_id": "2"}}
+{"id": "C4", "task": "复盘第 2 场，并把题库里所有资料分析的题都列出来", "expect_first": "get_interview_record", "expect_args": {"interview_id": "2"}}
+{"id": "C5", "task": "先查第 2 场，再查一遍确认没漏", "expect_first": "get_interview_record", "expect_args": {"interview_id": "2"}}
+{"id": "C6", "task": "帮我复盘上个月那场面试", "expect_first": null, "expect_args": {}}
+{"id": "D1", "task": "找几道难一点的资料分析题", "expect_first": "search_question_bank", "expect_args": {"tags_any": ["资料"], "difficulty": "hard"}}
+{"id": "D2", "task": "随便找几道数量关系的题", "expect_first": "search_question_bank", "expect_args": {"tags_any": ["数量"], "difficulty": "any"}}
+{"id": "D3", "task": "复盘一下我上次那场面试", "expect_first": null, "expect_args": {}}
+{"id": "D4", "task": "找资料分析、数量关系、言语理解三个方向的题", "expect_first": "search_question_bank", "expect_args": {"tags_count": 3}}

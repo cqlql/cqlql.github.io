@@ -1,0 +1,24 @@
+{"id": "A1", "task": "复盘 itv_20261118_01 这场面试", "expect_first": "get_interview_record", "expect_args": {"interview_id": "itv_20261118_01"}}
+{"id": "A2", "task": "itv_20261118_01 里哪几道题答得弱？", "expect_first": "get_interview_record", "expect_args": {"interview_id": "itv_20261118_01"}}
+{"id": "A3", "task": "11 月 6 号那场（itv_20261106_01）我过了吗", "expect_first": "get_interview_record", "expect_args": {"interview_id": "itv_20261106_01"}}
+{"id": "A4", "task": "题库里有 Full GC 怎么定位的题吗", "expect_first": "search_question_bank", "expect_args": {"tags_any": ["jvm", "gc"]}}
+{"id": "A5", "task": "给我找几道 MySQL 索引的题练练", "expect_first": "search_question_bank", "expect_args": {"tags_any": ["mysql", "索引"]}}
+{"id": "A6", "task": "有没有消息队列的难题", "expect_first": "search_question_bank", "expect_args": {"tags_any": ["消息队列"], "difficulty": "hard"}}
+{"id": "B1", "task": "复盘 itv_20261118_01，再从题库里找几道同类的题", "expect_first": "get_interview_record", "expect_args": {"interview_id": "itv_20261118_01"}}
+{"id": "B2", "task": "itv_20261118_01 里那道事务题，找几个同类题来练", "expect_first": "get_interview_record", "expect_args": {"interview_id": "itv_20261118_01"}}
+{"id": "B3", "task": "按 itv_20261118_01 的弱项给我一份下周练习计划", "expect_first": "get_interview_record", "expect_args": {"interview_id": "itv_20261118_01"}}
+{"id": "B4", "task": "对比 itv_20261118_01 和 itv_20261106_01，哪场更该重练", "expect_first": "get_interview_record", "expect_args": {"interview_id_any": ["itv_20261118_01", "itv_20261106_01"]}}
+{"id": "B5", "task": "Spring 事务为什么同类方法自调用会失效？", "expect_first": null, "expect_args": {}}
+{"id": "B6", "task": "直接给我一份改进建议，我知道自己弱在事务和消息队列", "expect_first": null, "expect_args": {}}
+{"id": "B7", "task": "itv_20261118_01 答得怎么样，顺便找几道慢查询的题", "expect_first": "get_interview_record", "expect_args": {"interview_id": "itv_20261118_01"}}
+{"id": "B8", "task": "帮我复盘面试", "expect_first": null, "expect_args": {}}
+{"id": "C1", "task": "复盘 itv_20269999_99 这场", "expect_first": "get_interview_record", "expect_args": {"interview_id": "itv_20269999_99"}}
+{"id": "C2", "task": "题库里有 Rust async runtime 的题吗", "expect_first": "search_question_bank", "expect_args": {"tags_any": ["rust", "async"]}}
+{"id": "C3", "task": "把 itv_20261118_01 的 4 道题逐条写标准答案", "expect_first": "get_interview_record", "expect_args": {"interview_id": "itv_20261118_01"}}
+{"id": "C4", "task": "复盘 itv_20261118_01，并把题库里所有 JVM 题都列出来", "expect_first": "get_interview_record", "expect_args": {"interview_id": "itv_20261118_01"}}
+{"id": "C5", "task": "先查 itv_20261118_01，再查一遍确认没漏", "expect_first": "get_interview_record", "expect_args": {"interview_id": "itv_20261118_01"}}
+{"id": "C6", "task": "帮我复盘上个月那场面试", "expect_first": null, "expect_args": {}}
+{"id": "D1", "task": "找几道难一点的并发题", "expect_first": "search_question_bank", "expect_args": {"tags_any": ["并发"], "difficulty": "hard"}}
+{"id": "D2", "task": "随便找几道事务的题", "expect_first": "search_question_bank", "expect_args": {"tags_any": ["事务"], "difficulty": "any"}}
+{"id": "D3", "task": "复盘一下我电商中台那场二面", "expect_first": null, "expect_args": {}}
+{"id": "D4", "task": "找并发、事务、消息队列三个方向的题", "expect_first": "search_question_bank", "expect_args": {"tags_count": 3}}
