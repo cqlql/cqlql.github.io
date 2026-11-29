@@ -32,6 +32,7 @@
 | 评估集契约 / 指标口径 / 实验命令 | [`docs/evaluation.md`](docs/evaluation.md) | schema 权威在 `evaluate.py` docstring；两种后端同一份评估集 | 现行 |
 | 施工清单（JD 覆盖 / 周节奏） | [`docs/roadmap.md`](docs/roadmap.md) | 会过期；第 3 周转 Agent 后标 🗄 已完结 | 进行中 |
 | 评估集数据 | `data/eval/queries.example.jsonl` → `queries.jsonl` | 已标 50 条（AI 代标待人工复核；2026-11-24 换掉 4 条随语料失效的项目题）；按「你会怎么问」写、避开标题术语，别让天花板毁掉对比 | 现行 |
+| **生成层评测（引用 / 拒答 / judge）** | [`scripts/eval_gen.py`](scripts/eval_gen.py) + `data/eval/gen_queries.jsonl` | 指标口径与「recall 不是答案正确率」的边界写在 `docs/evaluation.md` §2；judge 分只是参考，结论等人工抽检（`.tmp/gen_review.md`） | 现行 |
 | 检索效果可视化（本地交互页面） | [`scripts/serve_ui.py`](scripts/serve_ui.py) + `web/index.html` | 只读 `data/index/`、索引按 manifest 热重载；不建索引、不调 LLM，未就绪时须显式提示；看的是检索层不是答案正确率 | 现行 |
 | 人视角 / 快速开始 | [`README.md`](README.md) | 不是索引；文档指针指向本表 | 现行 |
 | 实验台账（数字唯一落点） | `learning/实验台账.md` | 本仓不复制任何实测数字 | 现行 |
