@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
         description="PassUp 面试复盘 Agent：查记录 -> 找同类题 -> 给改进计划",
     )
     parser.add_argument("task", nargs="?", default=DEMO_TASK, help="用户这句话")
-    parser.add_argument("--provider", choices=["fake", "doubao", "vllm"])
+    parser.add_argument("--provider", choices=["fake", "doubao", "deepseek", "vllm"])
     parser.add_argument("--max-rounds", type=int, help="覆盖 AGENT_MAX_ROUNDS，用来演示降级")
     parser.add_argument(
         "--show-full", action="store_true", help="打印工具结果全文，而不是 100 字预览"

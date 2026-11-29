@@ -14,7 +14,11 @@ ROOT = Path(__file__).resolve().parents[2]
 @dataclass(frozen=True)
 class Settings:
     provider: str
+    data_source: str
     data_dir: Path
+    passup_base_url: str
+    passup_token: str
+    passup_timeout: float
     max_rounds: int
     max_repeats: int
     total_timeout: float
@@ -26,6 +30,10 @@ class Settings:
     vllm_model: str
     vllm_api_key: str
     vllm_timeout: float
+    deepseek_base_url: str
+    deepseek_model: str
+    deepseek_api_key: str
+    deepseek_timeout: float
 
 
 def _load_env_file(path: Path) -> None:
@@ -61,7 +69,13 @@ def load_settings() -> Settings:
     _load_env_file(ROOT / ".env")
     return Settings(
         provider=os.getenv("LLM_PROVIDER", "fake").strip().lower(),
+        # fake = 读 data/fake/*.json；api = 走 PassUp 真接口（只换数据源，工具定义不动）
+        data_source=os.getenv("DATA_SOURCE", "fake").strip().lower(),
         data_dir=Path(os.getenv("DATA_DIR") or ROOT / "data" / "fake"),
+        # 默认对齐 pass-up.backend 的本地约定：docker/.env 里 SERVER_PORT=8005，且所有接口在 /api 下
+        passup_base_url=os.getenv("PASS_UP_API_BASE", "http://127.0.0.1:8005/api"),
+        passup_token=os.getenv("PASS_UP_TOKEN", ""),
+        passup_timeout=_env_float("PASS_UP_TIMEOUT", 10.0),
         max_rounds=_env_int("AGENT_MAX_ROUNDS", 5),
         max_repeats=_env_int("AGENT_MAX_REPEATS", 2),
         total_timeout=_env_float("AGENT_TOTAL_TIMEOUT", 60.0),
@@ -73,4 +87,8 @@ def load_settings() -> Settings:
         vllm_model=os.getenv("VLLM_MODEL", "Qwen3.5-4B"),
         vllm_api_key=os.getenv("VLLM_API_KEY", "EMPTY"),
         vllm_timeout=_env_float("VLLM_TIMEOUT", 120.0),
+        deepseek_base_url=os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1"),
+        deepseek_model=os.getenv("DEEPSEEK_MODEL", "deepseek-flash"),
+        deepseek_api_key=os.getenv("DEEPSEEK_API_KEY", ""),
+        deepseek_timeout=_env_float("DEEPSEEK_TIMEOUT", 120.0),
     )

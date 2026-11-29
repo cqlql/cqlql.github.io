@@ -112,6 +112,9 @@ class OpenAICompatProvider(LLMProvider):
         # 上层只表达「开不开」，翻译在这里做，别扩散到循环里。
         if self._vendor == "doubao":
             return {"thinking": {"type": "enabled" if self._thinking else "disabled"}}
+        if self._vendor == "deepseek":
+            # DeepSeek 的思考开关由模型名决定，不认额外字段；乱传会被 400
+            return {}
         return {"chat_template_kwargs": {"enable_thinking": self._thinking}}
 
     async def chat(self, req: ChatRequest) -> ChatResponse:

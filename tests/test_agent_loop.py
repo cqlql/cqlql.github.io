@@ -8,6 +8,7 @@ from app.capabilities.agent.loop import AgentLoop, AgentResult
 from app.capabilities.llm.contracts import ChatMessage, ChatResponse, ToolCall
 from app.capabilities.tools.interview_tools import build_interview_tools
 from app.capabilities.tools.registry import ToolRegistry
+from app.capabilities.tools.store import FakeStore
 from app.features.review.prompt import REVIEW_SYSTEM_PROMPT
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "fake"
@@ -16,7 +17,7 @@ TASK = "帮我复盘 itv_20261118_01 这场面试：哪些题答得弱？"
 
 def _registry() -> ToolRegistry:
     registry = ToolRegistry()
-    for tool in build_interview_tools(DATA_DIR):
+    for tool in build_interview_tools(FakeStore(DATA_DIR)):
         registry.register(tool)
     return registry
 

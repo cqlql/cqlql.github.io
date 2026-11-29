@@ -1,14 +1,14 @@
 """三个工具：面试记录 / 题库检索 / 改进建议。
 
-数据现在读 data/fake/*.json，离线就能跑；接 pass-up 真接口时只换 handler 内部的数据读取，
-工具的 name / description / parameters 不动 —— 描述是实验变量，不该跟着数据源一起变。
+数据从 `InterviewStore` 取：`FakeStore` 读 data/fake/*.json，`PassUpApiStore` 走真接口。
+换数据源只换 store，工具的 name / description / parameters 不动 —— 描述是实验变量，
+不该跟着数据源一起变。
 """
 
-import json
-from pathlib import Path
 from typing import Any
 
 from app.capabilities.tools.registry import Tool, ToolError
+from app.capabilities.tools.store import InterviewStore
 
 # 建议模板：真实现换成 pass-up 后端的 AI 接口，这里先按关键词拼可执行的练法
 _TEMPLATES: dict[str, tuple[str, str, str]] = {
@@ -36,29 +36,18 @@ _TEMPLATES: dict[str, tuple[str, str, str]] = {
 }
 
 
-def build_interview_tools(data_dir: Path) -> list[Tool]:
-    store = _FakeStore(data_dir)
+def build_interview_tools(store: InterviewStore) -> list[Tool]:
     return [_record_tool(store), _question_tool(store), _improvement_tool(store)]
 
 
-class _FakeStore:
-    def __init__(self, data_dir: Path) -> None:
-        self.interviews: dict[str, dict] = json.loads(
-            (data_dir / "interviews.json").read_text(encoding="utf-8")
-        )
-        self.questions: list[dict] = json.loads(
-            (data_dir / "question_bank.json").read_text(encoding="utf-8")
-        )
-
-
-def _record_tool(store: _FakeStore) -> Tool:
+def _record_tool(store: InterviewStore) -> Tool:
     def handler(interview_id: str) -> dict[str, Any]:
-        record = store.interviews.get(interview_id)
+        record = store.get_interview(interview_id)
         if record is None:
             raise ToolError(
                 "not_found",
                 f"查不到面试 {interview_id}",
-                "确认 ID 来自面试列表页（形如 itv_20261118_01）；不要用同一个 ID 再试一次",
+                "确认 ID 来自面试列表页；不要用同一个 ID 再试一次",
             )
         return {
             "ok": True,
@@ -71,7 +60,7 @@ def _record_tool(store: _FakeStore) -> Tool:
         description=(
             "查询某场已完成面试的记录：每道题、作答质量（good / ok / weak）与面试官备注。"
             "用户说「复盘上次面试」「这场哪里答得不好」，"
-            "或给出形如 itv_20261118_01 的面试 ID 时使用。"
+            "或给出面试 ID 时使用。"
             "用户只是想刷题、问题库有没有某类题时，用 search_question_bank，不要用本工具。"
             "一个 ID 只查一次。"
         ),
@@ -80,7 +69,7 @@ def _record_tool(store: _FakeStore) -> Tool:
             "properties": {
                 "interview_id": {
                     "type": "string",
-                    "description": "面试 ID，形如 itv_20261118_01（面试列表页可复制）",
+                    "description": "面试 ID，来自面试列表页（纯数字或 itv_ 前缀串都可能是）",
                 }
             },
             "required": ["interview_id"],
@@ -90,16 +79,11 @@ def _record_tool(store: _FakeStore) -> Tool:
     )
 
 
-def _question_tool(store: _FakeStore) -> Tool:
+def _question_tool(store: InterviewStore) -> Tool:
     def handler(tags: list[str], difficulty: str) -> dict[str, Any]:
         if not tags:
             raise ToolError("missing_param", "tags 不能为空", "传 1~3 个中文标签，如 [\"并发\"]")
-        hits = [
-            q
-            for q in store.questions
-            if _tag_matches(q.get("tags", []), tags)
-            and (difficulty == "any" or q.get("difficulty") == difficulty)
-        ][:5]
+        hits = store.search_questions(tags, difficulty)[:5]
         if not hits:
             return {
                 "ok": True,
@@ -141,9 +125,9 @@ def _question_tool(store: _FakeStore) -> Tool:
     )
 
 
-def _improvement_tool(store: _FakeStore) -> Tool:
+def _improvement_tool(store: InterviewStore) -> Tool:
     def handler(interview_id: str, topics: list[str]) -> dict[str, Any]:
-        if interview_id not in store.interviews:
+        if not store.has_interview(interview_id):
             raise ToolError(
                 "not_found",
                 f"查不到面试 {interview_id}",
@@ -172,7 +156,7 @@ def _improvement_tool(store: _FakeStore) -> Tool:
             "properties": {
                 "interview_id": {
                     "type": "string",
-                    "description": "面试 ID，形如 itv_20261118_01",
+                    "description": "面试 ID，来自面试列表页",
                 },
                 "topics": {
                     "type": "array",
@@ -187,16 +171,6 @@ def _improvement_tool(store: _FakeStore) -> Tool:
         },
         handler=handler,
     )
-
-
-def _tag_matches(question_tags: list[str], wanted: list[str]) -> bool:
-    for want in wanted:
-        a = want.replace(" ", "").lower()
-        for have in question_tags:
-            b = have.replace(" ", "").lower()
-            if a in b or b in a:
-                return True
-    return False
 
 
 def _suggestion_for(topic: str) -> dict[str, str]:
