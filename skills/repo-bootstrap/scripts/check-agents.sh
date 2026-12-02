@@ -85,7 +85,9 @@ else
 fi
 
 # 注：git-bash 下 grep 对 emoji 匹配不可靠，用 awk 的 gsub 计数
-reds=$(awk '{n=gsub(/🔴/,"x"); t+=n} END{print t+0}' "$A")
+# 跳过 `>` 开头的说明块，与下方 count_tag 口径一致 —— 否则引用块里写一个 🔴（比如
+# 「先读 TL;DR」这类指令）就会被算成红线，20 条会被莫名顶到 21 条。
+reds=$(awk 'substr($0,1,1)==">"{next}{n=gsub(/🔴/,"x"); t+=n} END{print t+0}' "$A")
 if [ "$reds" -ge 10 ] && [ "$reds" -le 20 ]; then
   pass "🔴 条数" "$reds（10~20）"
 else
@@ -163,6 +165,24 @@ elif [ "$db" = "1" ]; then
 else
   pass "实例 sql-orm.md" "未装（无数据访问层，正确）"
 fi
+
+# ── 实例 TL;DR（SKILL.md §0.6）────────────────────────────────
+# 长文档留全文，但顶部必须有 ≤60 行的 TL;DR；附录与 TL;DR 之间用 `## 附录` 分隔以便度量。
+for f in code-design.md code-validation.md sql-orm.md; do
+  [ -f "$ROOT/docs/$f" ] || continue
+  if grep -q '^## TL;DR' "$ROOT/docs/$f"; then
+    tl=$(awk '/^## TL;DR/{s=NR} /^## 附录/{e=NR} END{print (s&&e&&e>s)?e-s:0}' "$ROOT/docs/$f")
+    if [ "$tl" -eq 0 ]; then
+      warn "实例 $f TL;DR" "有 TL;DR 但缺「## 附录」分隔，无法度量长度"
+    elif [ "$tl" -le 62 ]; then
+      pass "实例 $f TL;DR" "$tl 行（≤60）"
+    else
+      warn "实例 $f TL;DR" "$tl 行 > 60，压到 60 行内"
+    fi
+  else
+    warn "实例 $f TL;DR" "缺失（§0.6：顶部 ≤60 行 TL;DR + 「## 附录」放全文）"
+  fi
+done
 
 # ── 按栈裁剪：实例里不该留别的栈的节 ─────────────────────────
 # 统计标记出现次数（跳过 `>` 开头的说明块）
