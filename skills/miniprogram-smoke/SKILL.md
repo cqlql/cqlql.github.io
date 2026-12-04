@@ -19,6 +19,10 @@ description: 给微信 / Taro 小程序建立可重复的自动化冒烟：构�
 
 三条里任何一条不成立，后面的元素断言都没有意义。
 
+三条都成立但**页面白屏 / 元素查不到 / `console.error` 是空的** → 先清缓存再重开：
+`cli cache --clean all --project "<项目>"` → `close` → `open` → `auto`（见 §1 与 `references/pitfalls.md` 2.5）。
+这是**第三步**，不是第一步 —— 反过来会掩盖真正的产物问题。
+
 ## 1. 前置检查
 
 | 检查 | 命令 / 判据 | 不成立时 |
@@ -29,6 +33,7 @@ description: 给微信 / Taro 小程序建立可重复的自动化冒烟：构�
 | 环境正确 | 看产物里的 `apiBaseUrl` | 用 `APP_ENV` 选配置，不要用 `NODE_ENV` |
 | 服务端口 | 工具「设置 → 安全设置」开启 | 开完重连 |
 | 自动化端口 | `cli.bat auto --project <绝对路径> --auto-port 9420` | 见 §2.2 的启动顺序 |
+| 缓存干净 | 白屏但上面都正常 → `cli cache --clean all` | 清完必须 close → open → auto；会掉登录态 |
 
 ## 2. 连接
 
@@ -143,6 +148,8 @@ H5 测不出来的四类（全绿 ≠ 通过）：
 | 构建卡 `◇ injected env` 后无输出 | 日志有没有 webpack 进度条 | 无 = 删除钩子空转（`NODE_OPTIONS=`）；有 = 工具占用句柄 |
 | `automator.launch()` 报 cli 路径错 | 是否用了 launch | Windows spawn `.bat` 必 ENOENT |
 | `cli auto` 打 `√` 但不响应 | 窗口是否先打开 | 端口生命周期 |
+| 白屏 / 元素查不到，`console.error` 为空 | 包完整吗？重编译会好吗？ | 缓存脏 → `cache --clean all` + close → open → auto |
+| 登录态突然失效 | 谁清过 storage | 清 `storage`/`all` 会掉登录；脚本要能自己重新登录 |
 | 假麦克风没生效 | 是否已进页面 / 存过 ref | 重新进页面再注入 |
 | 真机跑一会儿失联 | 是否刚收音频帧 | 调试桥概率性崩，重新扫码 |
 | 冒烟打到线上 | 产物 `apiBaseUrl` | 用 `APP_ENV` 而非 `NODE_ENV` |
