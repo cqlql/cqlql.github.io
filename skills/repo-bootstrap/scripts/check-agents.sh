@@ -111,7 +111,9 @@ fi
 
 # 从 stdin 提取本仓 docs/ 路径（排除 pass-up.xxx/docs/ 这类跨仓路径）
 doc_paths() {
-  grep -oE '(^|[^A-Za-z0-9_./-])docs/[A-Za-z0-9_./-]*\.md' \
+  # 字符类不能只留 ASCII：中文文件名（存量仓 / 母本自身）会一条都提不到，
+  # 待查集合变空集 → 悬空检查照旧 PASS（台账 #26 的静默假绿）
+  grep -oE '(^|[^A-Za-z0-9_./-])docs/[^][[:space:]`|，。；、（）"'\'']*\.md' \
     | sed 's/^[^d]*//' | sort -u
 }
 
@@ -138,13 +140,19 @@ else
   fail "任务路由表" "未找到「## 任务路由」节"
 fi
 
-# ── 模块索引指针（docs/index.md）────────────────────────────────
+# ── 模块索引指针（docs/README.md，兼容老仓 docs/index.md）────────────
 # 索引的真风险是「过期」：指针指向已删/改名的文件。每次跑都守，不依赖某次会话的运气。
-if [ -f "$ROOT/docs/index.md" ]; then
-  rows=$(grep -c '^| ' "$ROOT/docs/index.md" 2>/dev/null || echo 0)
+IDX=""
+for c in "$ROOT/docs/README.md" "$ROOT/docs/index.md"; do
+  [ -f "$c" ] && { IDX="$c"; break; }
+done
+if [ -n "$IDX" ]; then
+  # 不用 `|| echo 0`：grep -c 无匹配时输出 0 且退出码 1，再补一个 0 → 算术比较报 0\n0
+  rows=$(grep -c '^| ' "$IDX" 2>/dev/null || true)
+  rows=${rows:-0}
   rows=$((rows>2 ? rows-2 : 0))
   missing=""
-  for f in $(doc_paths < "$ROOT/docs/index.md"); do
+  for f in $(doc_paths < "$IDX"); do
     [ -f "$ROOT/$f" ] || missing="$missing $f"
   done
   if [ -z "$missing" ]; then
@@ -254,7 +262,7 @@ else
   echo
   echo "下一步（按阶段，不要一次全补 —— 见 SKILL.md §0）："
   [ -f "$A" ] && [ "$bytes" -gt "$MAX_BYTES" ] && \
-    echo "  · 体积超限：先把「查表用」的模块索引搬到 docs/index.md，别动红线；路由表压到 5 行"
+    echo "  · 体积超限：先把「查表用」的模块索引搬到 docs/README.md，别动红线；路由表压到 5 行"
   grep -qE '^#{2,3} .*任务路由' "$A" 2>/dev/null || \
     echo "  · 阶段 0：加任务路由表（骨架见 assets/AGENTS-template.md）"
   [ -f "$ROOT/docs/code-design.md" ] || [ "$docsite" = "1" ] || \
