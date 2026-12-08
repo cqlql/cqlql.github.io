@@ -63,7 +63,22 @@ grep -qsE 'data-jpa|hibernate|mybatis|mybatis-plus|gorm\.io|sqlalchemy|EntityFra
   "$ROOT/pom.xml" "$ROOT/build.gradle" "$ROOT/build.gradle.kts" "$ROOT/go.mod" \
   "$ROOT/requirements.txt" "$ROOT/pyproject.toml" 2>/dev/null && db=1
 
-echo "栈：$stack_name$([ "$db" = "1" ] && echo " + 数据访问层")"
+# 文档站（SKILL.md §0.5 第二步）：`package.json` 但只是文档站 / 静态站 → 只装 AGENTS + doc-conventions。
+# 判据：有 vuepress / vitepress 依赖，且根目录没有 src / app / lib / components 这类代码目录。
+docsite=0
+if [ -f "$ROOT/package.json" ] && \
+   grep -qE '"(vuepress|vitepress|@vuepress/[a-z0-9-]+)"' "$ROOT/package.json" 2>/dev/null; then
+  has_src=0
+  for d in src app lib components; do [ -d "$ROOT/$d" ] && has_src=1; done
+  [ "$has_src" = "0" ] && docsite=1
+fi
+
+# 母本仓：通用条款母本就在本仓（docs/工程/文档约定.md）。
+# 这类仓不需要再放一份「实例」—— 实例是母本的副本，副本放在母本旁边只会漂移。
+mother=0
+[ -f "$ROOT/docs/工程/文档约定.md" ] && mother=1
+
+echo "栈：$stack_name$([ "$db" = "1" ] && echo " + 数据访问层")$([ "$docsite" = "1" ] && echo " · 文档站")"
 echo "────────────────────────────────────────────────────────────"
 
 if [ ! -f "$A" ]; then
@@ -91,7 +106,7 @@ reds=$(awk 'substr($0,1,1)==">"{next}{n=gsub(/🔴/,"x"); t+=n} END{print t+0}' 
 if [ "$reds" -ge 10 ] && [ "$reds" -le 20 ]; then
   pass "🔴 条数" "$reds（10~20）"
 else
-  warn "🔴 条数" "$reds（建议 10~20；满屏红点 = 没有红点）"
+  warn "🔴 条数" "$reds（建议 10~20；满屏红点 = 没有红点）$([ "$docsite" = "1" ] && echo "；文档站没有资金 / 并发 / 迁移类风险，5~8 条属正常，别为凑数加")"
 fi
 
 # 从 stdin 提取本仓 docs/ 路径（排除 pass-up.xxx/docs/ 这类跨仓路径）
@@ -149,9 +164,22 @@ check_doc() {  # $1=文件名 $2=必需(1)/可选(0) $3=可选时的说明
     warn "实例 $1" "未装${3:+（$3）}"
   fi
 }
-check_doc code-design.md 1
-check_doc code-validation.md 1
-check_doc doc-conventions.md 1
+
+# 文档站不装代码类规范（§0.5 第二步）—— 装了也没有代码可约束，只会被当成「本仓漏建了」
+if [ "$docsite" = "1" ]; then
+  pass "实例 code-design.md" "文档站不装（§0.5）"
+  pass "实例 code-validation.md" "文档站不装（§0.5）"
+else
+  check_doc code-design.md 1
+  check_doc code-validation.md 1
+fi
+
+# 母本仓不需要实例化自己
+if [ "$mother" = "1" ]; then
+  pass "母本 doc-conventions" "docs/工程/文档约定.md（本仓即母本）"
+else
+  check_doc doc-conventions.md 1
+fi
 
 # sql-orm：只该出现在「后端 + 有数据访问层」的仓（SKILL.md §0.5）
 if [ -f "$ROOT/docs/sql-orm.md" ]; then
@@ -229,10 +257,12 @@ else
     echo "  · 体积超限：先把「查表用」的模块索引搬到 docs/index.md，别动红线；路由表压到 5 行"
   grep -qE '^#{2,3} .*任务路由' "$A" 2>/dev/null || \
     echo "  · 阶段 0：加任务路由表（骨架见 assets/AGENTS-template.md）"
-  [ -f "$ROOT/docs/code-design.md" ] || \
+  [ -f "$ROOT/docs/code-design.md" ] || [ "$docsite" = "1" ] || \
     echo "  · 阶段 1（第一个功能落地后）：补 docs/code-design.md，按 §0.5 裁掉不适用节"
-  [ -f "$ROOT/docs/code-validation.md" ] || \
+  [ -f "$ROOT/docs/code-validation.md" ] || [ "$docsite" = "1" ] || \
     echo "  · 阶段 2（第一次 L3 改动前）：补 docs/code-validation.md，工具映射先留空"
+  [ -f "$ROOT/docs/doc-conventions.md" ] || [ "$mother" = "1" ] || \
+    echo "  · 阶段 0：补 docs/doc-conventions.md（从母本复制，只追加本仓文档表）"
   [ -n "${missing:-}" ] && \
     echo "  · 路由表指向了不存在的 docs：删掉该行（没装那份规范就别留指针），或按 §0.5 补上"
   exit 1

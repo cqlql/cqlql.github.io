@@ -8,6 +8,21 @@
 - **包管理器**：`pnpm`（锁定版本 `pnpm@10.30.3`，见 `packageManager` 字段，勿用 npm/yarn）。
 - **用途**：开发笔记、速查、学习积累，内容全部为 Markdown。
 
+## 任务路由（先查这张表，别通读全文）
+
+> 改什么 → 读哪几节 → 验到什么程度 → 交什么证据。表里没有的类型，按「改的是内容还是站点」自己判断。
+
+| 改动类型 | 必读（只读这几节） | 验证 | 报告 |
+| :--- | :--- | :--- | :--- |
+| 加 / 改笔记（`docs/**/*.md`） | 「内容编写约定」 | L1 `pnpm run docs:dev` 目视该页 | 一行 |
+| 改导航 / 主题 / 插件（`docs/.vuepress/`） | 「配置与自定义逻辑」+「内容编写约定」 | L1 `pnpm run docs:build` 通过 | 一行 |
+| 加 / 换图标 | 「图标使用规范」 | L1 端点 200：`api.iconify.design/{prefix}/{name}.svg` | 一行 |
+| 改规范母本（`docs/工程/`） | `工程/文档约定.md`（四问 + §七 执行清单） | L1 同步 `skills/` 副本，两边一致 | 一行 |
+| 改 skill（`skills/*/SKILL.md`） | 对应母本 + `repo-bootstrap/SKILL.md` §6 写回协议 | L1 `references/evidence.md` 台账状态同步 | 一行 |
+| 改本文件 / 目录结构 | 「笔记目录」+「注意事项」 | L1 `bash skills/repo-bootstrap/scripts/check-agents.sh .` | 一行 |
+
+**三条使用规则**：①「必读」是下限，不确定就往上读一档；②「报告」写一行就真的一行；③ 命中两行以上取并集。
+
 ## 常用命令
 
 ```sh
@@ -50,23 +65,16 @@ docker-compose.yml
 
 所有笔记按技术域分目录存放，目录即导航结构。新增笔记时优先放入对应分类目录。
 
-### `后端/`
-- `java/`：Java 基础、并发编程(JUC)、Spring、Web、持久化、网络协议、构建工具、JWT/JSON 序列化、Docker 部署、Flyway 等（含 `java目录结构规划.md`）。
-- `dotnet/`：`csharp/`（C# 语言）、`platform/`（.NET 平台体系：入门/实践/速记、EF Core、LINQ、WebApi、多线程异步、反射、配置文件、异常处理等，57 篇）。
-- `数据库/`：`mysql/`、`postgresql/`、`redis/`、备份恢复、JOIN、SQL 术语。
-- `云原生 (Cloud Native)/`：`docker/`、`k3s/`、`k8s` 介绍与部署、SpringCloud。
-- `devops/`：`ci-cd/`、`observability/`（可观测性）。
-- `python/`：基础、fastapi、Django、flask、peewee、包管理、部署、日志。
-- `go/`：环境安装、打包发布、文件操作、OpenAPI 自动生成。
-- 其它：`存储/`、`架构设计/`、`权限系统/`、`认证与授权/`、`tools.md`。
+### `后端/`（约 225 篇）
 
-### `前端/`
-- 语言与基础：`js/`（65 篇，含 `dom/` 子目录）、`ts/`（20 篇）、`css/`（30 篇，含 `sass/`、`postcss/`、`布局/`）、`html/`（18 篇）、`svg/`、`web-api/`。
-- 框架：`vue/`（46 篇，含 `01_Vue3/`、`02_Vue2/`、`vue-router/`、`Vuex/`、`vuepress2/`）、`react/`（18 篇，含 `old/` 旧版归档）、`nodejs/`。
-- 工程化与跨端：`构建工具/`（33 篇：`webpack/`（含 `old/`）、`vite/`、`rollup/`、`gulp/`、`babel/`、`eslint-webpack/`、`prettier/`、`vue-cli5/`）、`electron/`、`taro/`、`wechat/`、`第三方js库/`、`monorepo.md`、`astro.md`。
-- 测试：`测试/`（jest 等）。
-- 设计：`架构设计/`、`前端目录结构规划.md`（含 Vue/React 的 `features` 分层规范）。
-- `踩坑记录.md` 汇总常见坑点。
+`java/`、`dotnet/`、`数据库/`（mysql / postgresql / redis）、`云原生 (Cloud Native)/`（docker / k3s / SpringCloud）、
+`devops/`（ci-cd、observability）、`python/`、`go/`、`存储/`、`架构设计/`、`权限系统/`、`认证与授权/`。
+
+### `前端/`（约 290 篇）
+
+`js/`、`ts/`、`css/`、`html/`、`svg/`、`web-api/`；`vue/`、`react/`、`nodejs/`；
+`构建工具/`（webpack / vite / rollup / gulp / babel / eslint / prettier）、`electron/`、`taro/`、`wechat/`、`测试/`。
+分层规范见 `前端目录结构规划.md`，坑点见 `踩坑记录.md`。
 
 ### `linux/`
 `网络/`（SSH/scp、静态 IP、代理、诊断）、磁盘测速、解压缩、进程管理、`apt` 包管理与换源、`find` 查找、shell 快捷键、`systemctl`、`journalctl`、LVM 磁盘分区、WSL 安装等。
@@ -79,22 +87,20 @@ docker-compose.yml
 具体项目的方案 / 实施文档放**项目仓自己的 `docs/`**（如 `pass-up.backend/docs/`、`pass-up.frontend-mp/docs/`），
 本站只保留通用规范，不再放项目副本（原因见 `工程/文档约定.md`）。原 `项目/面试助手/` 已于 2026-11-18 迁回各业务仓。
 
-### `工程/`
-跨项目的工程约定母本（新开仓时先读）+ 可复制的通用实现手册：
+### `工程/`（母本所在；改这里必须连带 `skills/`）
 
-- `文档约定.md`：新加文档前过的 4 问（**母本**，各仓 `docs/doc-conventions.md` 是它的实例）。
-- `AGENTS模板.md`：`AGENTS.md` 的骨架、三问过滤与 220 行 / 16.5KB 硬指标。
-- `目录结构规范.md`：按能力切、依赖方向、feature 内部职责；各栈具体树见 `前端/前端目录结构规划.md`。
-- `代码设计规范.md`：职责边界、状态机、事务幂等、抽象时机（各仓 `docs/code-design.md` 是实例）。
-- `代码验证规范.md`：风险定级 L1~L4、单测/集成/并发、性能证据、交付报告五态（各仓 `docs/code-validation.md` 是实例）。
-- `SQL与ORM规范.md`：查询、索引、分页、并发更新与验证闭环（后端仓 `docs/sql-orm.md` 是实例）。
-- `单文件原型分区锚点约定.md`：单文件长原型的 `@section` 锚点规则。
-- `实现手册/`（子目录）：**不是规范**，是「整份丢给 AI 施工」的通用施工图母本，含接口契约、可复制骨架、换项目常量表、测试与验收：
-  - `桌面启动器与本地网页面板.md`：本地工具「双击即开网页面板」——`.cmd` 启动器、隐藏守护、单实例、端口避让、配置降级页、关闭入口、桌面快捷方式。
-  - `网页面板重启自己（通用实现手册）.md`：上一篇 §8 / §15 的修订版，做「一键重建 + 重启 + 页面自己回来」；含交接链路、六道门、过期判定、故障速查。
-  - `Taro 构建产物按平台分目录（通用实现手册）.md`：让 Taro 每个平台产物落到 `dist/<TARO_ENV>`，避免各平台构建前清空同一个 `outputRoot`；含可复制代码、换项目常量表、mtime 验收判据。
-  - `小程序自动化冒烟（通用实现手册）.md`：微信 / Taro 小程序冒烟闭环——构建前置判据、automator 连接与元素断言、假麦克风、真机探针、H5 对照通道与症状→根因速查；执行版与脚本见 `skills/miniprogram-smoke/`。
-  - `小程序流式逐字输出（通用实现手册）.md`：LLM 逐字回答、流式 ASR 转写、TTS 字幕的传输 / 状态 / 渲染 / 滚动 / 平台五层坑；含右对齐气泡左滑、分块乱码、终态卡死、canvas 压 DOM、原生输入回写与症状→根因速查。
+| 母本 | 讲什么 | 各仓实例 / 执行版 |
+| :--- | :--- | :--- |
+| `文档约定.md` | 四问、命名、状态行、索引、**§七 执行清单** | `docs/doc-conventions.md` |
+| `AGENTS模板.md` | 骨架 + 三问过滤 + 220 行 / 13KB 硬指标 | `assets/AGENTS-template.md` |
+| `目录结构规范.md` | 按能力切、依赖方向、feature 职责 | `references/directory.md` |
+| `代码设计规范.md` | 职责边界、状态机、事务幂等、抽象时机 | `docs/code-design.md` |
+| `代码验证规范.md` | L1~L4 定级、单测/集成/并发、报告五态 | `docs/code-validation.md` |
+| `SQL与ORM规范.md` | 查询、索引、分页、并发、验证闭环 | `docs/sql-orm.md` |
+| `单文件原型分区锚点约定.md` | 长原型 `@section` 锚点 | `skills/single-file-prototype/` |
+
+`实现手册/` 是**通用施工图**（不是规范）：桌面启动器与本地网页面板、网页面板重启自己、Taro 产物按平台分目录、
+小程序自动化冒烟、小程序流式逐字输出。冒烟与流式的执行版在 `skills/miniprogram-smoke/`。
 
 ### `其他/`
 `终端/`（cmd、powershell、ps7、curl）、`vscode/`、`数学/`、`调试/`、`git.md`、`树莓派.md`、`algolia 搜索部署.md`、`浏览器 url 打开桌面应用 win系统.md` 等。
@@ -147,50 +153,23 @@ docker-compose.yml
 
 ## 图标使用规范
 
-项目使用 [Iconify](https://icon-sets.iconify.design/) 图标系统（`theme.ts` 中 `plugins.icon.assets: "iconify"`），主题的导航栏、侧边栏图标均通过 iconify 渲染。
+Iconify 图标系统（`theme.ts` 的 `plugins.icon.assets: "iconify"`）。**格式必须是 `前缀:图标名`**，无前缀短名（`home`）无法解析。
 
-**格式**：必须使用 `前缀:图标名` 格式，不可使用无前缀的短名称。
-
-**图标集范围（重要）**：`assets: "iconify"` 意味着 **Iconify 生态内的上千个图标集都可使用**，下表只是常用举例，**不是白名单**。挑选图标时以「语义贴切」优先，不必拘泥于 mdi。例如 `tabler:server-cog`、`carbon:process` 等非 mdi 图标同样可用。但注意：不同图标集视觉风格不同（mdi 实心、tabler 描边、carbon 线性），同级目录建议保持风格统一。
-
-**常用前缀（举例，非限制）**：
-| 前缀 | 图标集 | 适用场景 | 搜索入口 |
-|------|--------|----------|----------|
-| `mdi:` | Material Design Icons | 通用 UI 图标（最广泛） | https://icon-sets.iconify.design/mdi/ |
-| `devicon:` | Devicon | 编程语言/技术栈 | https://icon-sets.iconify.design/devicon/ |
-| `bi:` | Bootstrap Icons | 通用 UI 图标 | https://icon-sets.iconify.design/bi/ |
-| `logos:` | SVG Logos | 品牌/技术 Logo | https://icon-sets.iconify.design/logos/ |
-| `simple-icons:` | Simple Icons | 品牌/产品 Logo（devicon/logos 中缺失时优先用，如 `simple-icons:minio`） | https://icon-sets.iconify.design/simple-icons/ |
-| `carbon:` | Carbon Icons | IBM 设计系统图标 | https://icon-sets.iconify.design/carbon/ |
-| `tabler:` | Tabler Icons | 描边风格 UI 图标（语义图标丰富） | https://icon-sets.iconify.design/tabler/ |
-
-**添加新图标时**：
-1. 到 https://icon-sets.iconify.design/ 搜索合适的图标，挑选语义最贴切的（不必限定 mdi）。
-2. 使用 `前缀:图标名` 格式（如 `mdi:home`、`devicon:docker`、`tabler:server-cog`）。
-3. 禁止使用无前缀的短名称（如 `home`、`code`），它们在 iconify 中无法解析。
-4. **务必确认图标真实存在**：iconify 中很多「想当然」的名字并不存在（如 `mdi:progress-gear`、`mdi:array`、`mdi:transform`、`mdi:index`、`mdi:float`、`mdi:modules`、`mdi:crud` 都不存在）。写错图标名不会报构建错误，但会渲染空白。
-   - **可靠的核实方式**：直接请求 SVG 端点，HTTP 200 即存在、404 即不存在：
-     `https://api.iconify.design/{prefix}/{name}.svg`（例如 `https://api.iconify.design/devicon/docker.svg`）。
-   - 注意：`https://api.iconify.design/search?query=关键词&prefix=图标集前缀&limit=10` 仅返回「搜索建议」，不能可靠确认某个具体图标名一定存在，勿单独依赖。
-5. **技术栈 / 品牌类优先用对应图标集，勿用 `mdi:` 同名占位，勿发明非标准前缀**：
-   - 编程语言/框架/技术栈用 `devicon:`（如 `devicon:docker`、`devicon:kubernetes`、`devicon:json`、`devicon:mysql`、`devicon:postgresql`）。即使 `mdi:` 恰好有同名图标（如 `mdi:docker`、`mdi:kubernetes`、`mdi:json`），也应优先用 `devicon:`，风格统一且语义更准确。
-   - 品牌 Logo 优先 `logos:` / `simple-icons:`（如 MinIO 用 `simple-icons:minio`）。**严禁**使用 `thesvg-color:`、`custom:` 等不存在的图标集前缀——它们会渲染空白。
-6. **常见 mdi 易错名 → 正确替代**（已在本项目出现并修复）：
-   | 误写 | 应为 | 语义 |
-   |------|------|------|
-   | `mdi:array` | `mdi:code-array` | 数组 |
-   | `mdi:transform` | `mdi:axis-arrow` | 变换 |
-   | `mdi:float` | `mdi:decimal` | 浮动/浮点 |
-   | `mdi:index` | `mdi:sort` | 索引 |
-   | `mdi:crud` | `mdi:database` | 增删改查 |
-   | `mdi:modules` | `mdi:view-module` | 模块 |
-7. 新增后更新本文档的图标记录。
+- **图标集不限于 mdi**：生态内上千套都可用（`devicon:` 语言/框架、`logos:` / `simple-icons:` 品牌、`tabler:` 描边、`carbon:` 线性）。
+  挑选以「语义贴切」优先，同级目录保持风格统一。搜索入口 <https://icon-sets.iconify.design/>。
+- 🔴 **写错图标名不报构建错误，只渲染空白**。核实方式：请求 `https://api.iconify.design/{prefix}/{name}.svg`，**200 才存在**。
+  搜索端点只返回建议，不能证明某个具体名字存在。
+- 🔴 **技术栈 / 品牌别用 `mdi:` 同名占位**：语言框架用 `devicon:`（`devicon:docker`、`devicon:mysql`），
+  品牌用 `logos:` / `simple-icons:`（`simple-icons:minio`）。`thesvg-color:` / `custom:` 这类前缀不存在，会渲染空白。
+- 已踩过的错名：`mdi:array`→`mdi:code-array`、`mdi:transform`→`mdi:axis-arrow`、`mdi:float`→`mdi:decimal`、
+  `mdi:index`→`mdi:sort`、`mdi:crud`→`mdi:database`、`mdi:modules`→`mdi:view-module`。
+- 新增图标后回来更新这份记录。
 
 ## 注意事项
 
-- 仅编辑 Markdown 与 `.vuepress` 配置即可扩展站点；勿改动 `node_modules`、`.vuepress/dist`（构建产物）。
+- 🔴 仅编辑 Markdown 与 `.vuepress` 配置即可扩展站点；勿改动 `node_modules`、`.vuepress/dist`（构建产物）。
 - 依赖版本多为 `2.0.0-rc.*`（VuePress 2 RC），升级需谨慎，优先用 `pnpm run docs:update-package`。
 - 本地调试产生的临时文件放 `docs/临时/`，或加进 `.gitignore`，别混进提交。
-- 提交按改动范围 `git add <具体文件>`，**不要 `git add .`**（会把 `.workbuddy-ai/`、`outputs/` 这类本地产物一起带进去）。
+- 🔴 提交按改动范围 `git add <具体文件>`，**不要 `git add .`**（会把 `.workbuddy-ai/`、`outputs/` 这类本地产物一起带进去）。
 - 文档语言为简体中文，`lang: zh-CN`。
-- 代码块语言务必使用 Shiki 内置语言（见上方「代码高亮（Shiki）」约定）。不要为了「看起来对」而写 `caddy`/`logql`/`promql` 等 Shiki 不支持的语言名，否则会触发构建失败。
+- 🔴 代码块语言务必使用 Shiki 内置语言（见上方「代码高亮（Shiki）」约定）。不要为了「看起来对」而写 `caddy`/`logql`/`promql` 等 Shiki 不支持的语言名，否则会触发构建失败。
