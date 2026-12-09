@@ -198,14 +198,14 @@ function mdToHtml(md) {
 }
 
 const CSS = `
-  @page { size: A4; margin: 14mm 15mm 12mm; }
+  @page { size: A4; margin: 12mm 14mm 10mm; }
   * { box-sizing: border-box; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body {
     margin: 0;
     font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
     font-size: 10pt;
-    line-height: 1.5;
+    line-height: 1.4;
     color: #1a1a1a;
   }
   h1 {
@@ -238,7 +238,7 @@ const CSS = `
     font-size: 12.5pt;
     font-weight: 700;
     color: #1f3a5f;
-    margin: 10px 0 6px;
+    margin: 7px 0 4px;
     padding-bottom: 3px;
     border-bottom: 1.2px solid #1f3a5f;
     break-after: avoid;
@@ -246,7 +246,7 @@ const CSS = `
   h3 {
     font-size: 11pt;
     font-weight: 700;
-    margin: 9px 0 3px;
+    margin: 7px 0 2px;
     color: #12314f;
     padding-left: 7px;
     border-left: 3px solid #1f3a5f;
@@ -255,8 +255,8 @@ const CSS = `
   h4 { font-size: 10pt; margin: 6px 0 2px; break-after: avoid; }
   p { margin: 0 0 3px; }
   p.single { padding-left: 21px; margin: 0 0 2px; }
-  ul, ol { margin: 2px 0 4px; padding-left: 21px; }
-  li { margin: 0 0 2px; break-inside: avoid; }
+  ul, ol { margin: 2px 0 3px; padding-left: 21px; }
+  li { margin: 0 0 1px; break-inside: avoid; }
   li > strong:first-child { color: #111; }
   hr { display: none; }
   a { color: #1a4f8a; text-decoration: none; }
@@ -271,7 +271,7 @@ const CSS = `
   table {
     width: 100%;
     border-collapse: collapse;
-    margin: 5px 0 8px;
+    margin: 4px 0 6px;
     font-size: 9.4pt;
     break-inside: avoid;
   }
