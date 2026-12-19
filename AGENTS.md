@@ -100,7 +100,7 @@ docker-compose.yml
 | `单文件原型分区锚点约定.md` | 长原型 `@section` 锚点 | `skills/single-file-prototype/` |
 
 `实现手册/` 是**通用施工图**（不是规范）：桌面启动器与本地网页面板、网页面板重启自己、Taro 产物按平台分目录、
-小程序自动化冒烟、小程序流式逐字输出。冒烟与流式的执行版在 `skills/miniprogram-smoke/`。
+小程序自动化冒烟、小程序流式逐字输出、内建运维与可观测性。冒烟与流式的执行版在 `skills/miniprogram-smoke/`。
 
 ### `其他/`
 `终端/`（cmd、powershell、ps7、curl）、`vscode/`、`数学/`、`调试/`、`git.md`、`树莓派.md`、`algolia 搜索部署.md`、`浏览器 url 打开桌面应用 win系统.md` 等。
