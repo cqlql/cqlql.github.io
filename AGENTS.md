@@ -98,6 +98,7 @@ docker-compose.yml
 | `代码验证规范.md` | L1~L4 定级、单测/集成/并发、报告五态 | `docs/code-validation.md` |
 | `SQL与ORM规范.md` | 查询、索引、分页、并发、验证闭环 | `docs/sql-orm.md` |
 | `单文件原型分区锚点约定.md` | 长原型 `@section` 锚点 | `skills/single-file-prototype/` |
+| `系统走查与评估维度.md` | 系统级评审的 5 个核心 + 6 个扩展维度、选维套餐、5 分制与取证规则 | 各仓走查报告引用；无强制 skill |
 
 `实现手册/` 是**通用施工图**（不是规范）：桌面启动器与本地网页面板、网页面板重启自己、Taro 产物按平台分目录、
 小程序自动化冒烟、小程序流式逐字输出、内建运维与可观测性。冒烟与流式的执行版在 `skills/miniprogram-smoke/`。
